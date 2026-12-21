@@ -502,6 +502,37 @@ rt{font-size:.55em;color:var(--muted);letter-spacing:0}
 .gr-dka{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5}
 .gr-dzh{font-size:13px;color:var(--text2);margin-top:4px;line-height:1.6}
 .gr-ka{display:block;font-family:inherit;font-size:11px;font-weight:400;color:var(--muted);margin-top:2px}
+.cj-fcbtn{display:block;width:calc(100% - 32px);margin:0 16px 14px;border:none;border-radius:16px;background:var(--orange);color:#111;font-family:inherit;font-size:15px;font-weight:800;padding:14px 0 12px;cursor:pointer}
+.cj-fcbtn:active{opacity:.85}
+.cj-fc{position:fixed;inset:0;z-index:320;background:var(--bg);display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);overflow-y:auto;overscroll-behavior:contain}
+.cj-fc.show{display:flex}
+.fc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.fc-x{border:none;background:var(--card-bg);color:var(--text);border-radius:99px;padding:10px 16px 8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.fc-prog{font-size:14px;font-weight:700;color:var(--text2)}
+.fc-bar{height:4px;background:var(--gray);border-radius:4px;margin-bottom:18px;overflow:hidden}
+.fc-bar i{display:block;height:100%;background:var(--orange);border-radius:4px}
+.fc-card{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:var(--card-bg);border-radius:28px;padding:24px 16px;box-shadow:var(--shadow);min-height:300px}
+.fc-ask{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:6px}
+.fc-form{display:inline-block;background:var(--orange-bg);color:var(--orange);font-size:20px;font-weight:800;border-radius:99px;padding:8px 18px 6px;margin-bottom:22px}
+.fc-k{font-family:'Shippori Mincho',serif;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.fc-k em{font-style:normal;color:var(--orange)}
+.fc-z{font-size:17px;font-weight:700;color:var(--text2);margin-top:10px}
+.fc-r{font-size:14px;color:var(--muted);margin-top:4px}
+.fc-cls{font-size:12px;color:var(--muted);margin-top:18px}
+.fc-ans{width:100%;margin-top:16px;padding-top:16px;border-top:1px solid var(--gray)}
+.fc-hint{font-size:13px;color:var(--muted);margin-top:22px}
+.fc-btns{display:flex;gap:10px;margin-top:14px}
+.fc-btns button{flex:1;border:none;border-radius:16px;font-family:inherit;font-size:15px;font-weight:800;padding:15px 0 13px;cursor:pointer;color:var(--text);background:var(--gray)}
+.fc-btns .ok{background:var(--green);color:#111}
+.fc-btns .no{background:var(--red-bg);color:var(--red)}
+.fc-set h3{font-size:22px;font-weight:800;margin:6px 0 4px}
+.fc-set p{font-size:13px;color:var(--text2);margin-bottom:18px;line-height:1.6}
+.fc-set .cj-lab{padding-left:4px}
+.fc-set .cj-chips{padding:0 0 12px;flex-wrap:wrap}
+.fc-res{text-align:center;padding-top:20px}
+.fc-score{font-size:64px;font-weight:800;line-height:1.1}
+.fc-wl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}
+.fc-wl span{background:var(--red-bg);color:var(--red);border-radius:99px;padding:7px 14px 5px;font-family:'Shippori Mincho',serif;font-size:15px;font-weight:600}
 </style>
 </head>
 <body>
@@ -681,6 +712,7 @@ rt{font-size:.55em;color:var(--muted);letter-spacing:0}
     <div class="cj-sticky"><div class="cj-chips" id="cjForms"></div></div>
     <div id="cjHero"></div>
     <div class="cj-rule" id="cjRule"></div>
+    <button class="cj-fcbtn" onclick="cjFc()">閃卡練習・考考自己</button>
     <div class="cj-lab">動詞種類</div><div class="cj-chips" id="cjGroups"></div>
     <div id="cjVerbBody"></div>
   </div>
@@ -692,6 +724,8 @@ rt{font-size:.55em;color:var(--muted);letter-spacing:0}
   </div>
  </div>
 </div>
+
+<div class="cj-fc" id="cjFc"></div>
 
 <!-- BOTTOM NAV -->
 <nav class="bottom-nav" id="bottomNav">
@@ -3818,6 +3852,81 @@ function openInfo(){
   $('cjSheet').innerHTML=`<div class="modal-handle"></div><div class="cj-vt"><div class="cj-vk" style="font-size:26px">${v.k}</div><div class="cj-vr">${fname}${c}</div><div class="cj-ires" style="margin-top:6px">${form==='dict'?v.k:hl(v.k,conj(v,form).k)}</div></div>${body}<div class="modal-btns"><button class="modal-cancel" onclick="cjClose()">關閉</button></div>`;
   $('cjModal').classList.add('show');
 }
+
+// ===== 閃卡練習 =====
+const FC={scope:'cur',fm:'cur',n:10,deck:[],i:0,flip:false,ok:0,bad:[],ans:null};
+const fcLoad=()=>{try{return JSON.parse(localStorage.getItem('cjWrong')||'{}')}catch(e){return {}}};
+const fcSave=m=>{try{localStorage.setItem('cjWrong',JSON.stringify(m))}catch(e){}};
+const fcShuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function fcBox(){return $('cjFc');}
+function fcSetup(){
+  const wr=fcLoad();const wn=Object.keys(wr).filter(k=>wr[k]>0).length;
+  const opt=(key,val,label)=>`<button class="gr-chip ${FC[key]===val?'sel':''}" onclick="cjFcSet('${key}','${val}')">${label}</button>`;
+  const curForm=FORMS.find(x=>x[0]===form)[1];
+  const curCls=CLASSES.find(x=>x[0]===grp)[1];
+  fcBox().innerHTML=`<div class="fc-top"><button class="fc-x" onclick="cjFcClose()">關閉</button><div></div></div>
+  <div class="fc-set"><h3>閃卡練習</h3><p>看到辭書形和指定的變化形，先在心裡說出答案，再點「顯示答案」對照。答錯的動詞會記起來，之後可以只練常錯的。</p>
+  <div class="cj-lab">動詞範圍</div><div class="cj-chips">${opt('scope','cur','目前：'+curCls)}${opt('scope','all','全部動詞')}${opt('scope','wrong','常錯動詞（'+wn+'）')}</div>
+  <div class="cj-lab">變化形</div><div class="cj-chips">${opt('fm','cur','目前：'+curForm)}${opt('fm','any','隨機')}</div>
+  <div class="cj-lab">題數</div><div class="cj-chips">${opt('n','10','10 題')}${opt('n','20','20 題')}${opt('n','50','50 題')}</div>
+  <div class="fc-btns" style="margin-top:20px"><button class="ok" onclick="cjFcStart()" style="background:var(--orange)">開始</button></div></div>`;
+}
+function fcPool(){
+  let list=ALL.slice();
+  if(FC.scope==='cur') list=list.filter(v=>CLS_OF[v.g]===grp);
+  if(FC.scope==='wrong'){const wr=fcLoad();list=list.filter(v=>wr[v.k]>0);}
+  return list;
+}
+function fcMake(){
+  const forms=FORMS.filter(x=>x[0]!=='dict').map(x=>x[0]);
+  const pool=fcShuf(fcPool()).slice(0,+FC.n);
+  FC.deck=pool.map(v=>{
+    let f=(FC.fm==='cur'&&form!=='dict')?form:forms[Math.floor(Math.random()*forms.length)];
+    if(f==='pot'&&NOPOT.has(v.k)) f='te';
+    return {v,f};
+  });
+  FC.i=0;FC.flip=false;FC.ok=0;FC.bad=[];
+}
+function fcCard(){
+  const {v,f}=FC.deck[FC.i];
+  const fname=FORMS.find(x=>x[0]===f)[1];
+  const cname={g5:'第一類・五段',i1:'第二類・上一段',e1:'第二類・下一段',g3:'第三類・不規則'}[v.g];
+  const c=conj(v,f);
+  const big=hl(v.k,c.k);
+  const q=`<div class="fc-ask">請說出這個動詞的</div><div class="fc-form">${fname}</div><div class="fc-k" style="font-size:${heroFs(plen(v.k))}px">${v.k}</div>${v.r!==v.k?`<div class="fc-r">${v.r}</div>`:''}${v.z?`<div class="fc-z">${v.z}</div>`:''}<div class="fc-cls">${cname}</div>`;
+  const a=`<div class="fc-ans"><div class="fc-k" style="font-size:${heroFs(plen(big))}px">${big}</div>${c.r!==c.k?`<div class="fc-r">${c.r}</div>`:''}${v.z?`<div class="fc-z">${zhOf(v,f)}</div>`:''}</div>`;
+  const pct=Math.round(FC.i/FC.deck.length*100);
+  fcBox().innerHTML=`<div class="fc-top"><button class="fc-x" onclick="cjFcClose()">結束</button><div class="fc-prog">${FC.i+1} / ${FC.deck.length}</div></div><div class="fc-bar"><i style="width:${pct}%"></i></div>
+  <div class="fc-card" ${FC.flip?'':'onclick="cjFcFlip()"'}>${q}${FC.flip?a:'<div class="fc-hint">點一下顯示答案</div>'}</div>
+  <div class="fc-btns">${FC.flip?'<button class="no" onclick="cjFcMark(0)">再練習</button><button class="ok" onclick="cjFcMark(1)">答對了</button>':'<button onclick="cjFcFlip()">顯示答案</button>'}</div>`;
+}
+function fcResult(){
+  const n=FC.deck.length;
+  const bad=FC.bad;
+  fcBox().innerHTML=`<div class="fc-top"><button class="fc-x" onclick="cjFcClose()">關閉</button><div></div></div>
+  <div class="fc-res"><div class="fc-ask">本回合結果</div><div class="fc-score">${FC.ok}<span style="font-size:28px;color:var(--muted)"> / ${n}</span></div>
+  ${bad.length?`<div class="fc-ask" style="margin-top:22px">需要再練的動詞</div><div class="fc-wl">${bad.map(k=>`<span>${k}</span>`).join('')}</div>`:'<p style="color:var(--text2);margin-top:18px">全部答對，很棒！</p>'}
+  <div class="fc-btns" style="margin-top:20px"><button onclick="cjFc()">設定</button><button class="ok" style="background:var(--orange)" onclick="cjFcStart()">再練一次</button></div>
+  ${bad.length?'<div class="fc-btns"><button onclick="cjFcSet(\'scope\',\'wrong\');cjFcStart()">只練常錯動詞</button></div>':''}</div>`;
+}
+window.cjFc=()=>{fcSetup();fcBox().classList.add('show');};
+window.cjFcClose=()=>fcBox().classList.remove('show');
+window.cjFcSet=(k,v)=>{FC[k]=v;if(!FC.deck.length||fcBox().querySelector('.fc-set'))fcSetup();};
+window.cjFcStart=()=>{
+  if(!fcPool().length){FC.scope='all';}
+  fcMake();
+  if(!FC.deck.length){fcSetup();return;}
+  fcCard();
+};
+window.cjFcFlip=()=>{FC.flip=true;fcCard();};
+window.cjFcMark=ok=>{
+  const {v}=FC.deck[FC.i];const wr=fcLoad();
+  if(ok){FC.ok++;if(wr[v.k]>0){wr[v.k]--;if(!wr[v.k])delete wr[v.k];}}
+  else{FC.bad.push(v.k);wr[v.k]=(wr[v.k]||0)+1;}
+  fcSave(wr);
+  FC.i++;FC.flip=false;
+  if(FC.i>=FC.deck.length) fcResult(); else fcCard();
+};
 window.cjInfo=openInfo;
 window.cjOpen=openVerb;
 window.cjClose=()=>$('cjModal').classList.remove('show');
