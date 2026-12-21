@@ -534,6 +534,14 @@ rt{font-size:.55em;color:var(--muted);letter-spacing:0}
 .fc-score{font-size:64px;font-weight:800;line-height:1.1}
 .fc-wl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}
 .fc-wl span{background:var(--red-bg);color:var(--red);border-radius:99px;padding:7px 14px 5px;font-family:'Shippori Mincho',serif;font-size:15px;font-weight:600}
+.gr-st{flex-shrink:0;font-size:11px;font-weight:700;border-radius:99px;padding:4px 9px 2px;white-space:nowrap}
+.gr-st.s-k{background:var(--green-bg);color:var(--green)}.gr-st.s-l{background:var(--amber-bg);color:var(--amber)}.gr-st.s-u{background:var(--red-bg);color:var(--red)}
+.gr-stbar{display:flex;gap:8px;padding:0 20px 14px}
+.gr-stbar button{flex:1;border:2px solid var(--gray2);background:transparent;color:var(--text2);border-radius:14px;padding:10px 0 8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.gr-stbar button.on.s-k{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.gr-stbar button.on.s-l{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
+.gr-stbar button.on.s-u{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+#cjSheet{transition:transform .2s}
 </style>
 </head>
 <body>
@@ -3565,6 +3573,9 @@ function snippet(t,q){
 function renderChips(){
   $('grChips').innerHTML=LEVELS.map(l=>`<button class="gr-chip lv-${l} ${l===level?'sel':''}" onclick="grLevel('${l}')">${l}</button>`).join('');
 }
+const ST_L={k:'已熟悉',l:'學習中',u:'未熟悉'};
+let stMap={};try{stMap=JSON.parse(localStorage.getItem('grStatus')||'{}')}catch(e){}
+const stBadge=id=>stMap[id]?`<span class="gr-st s-${stMap[id]}">${ST_L[stMap[id]]}</span>`:'';
 function renderList(){
   const q=norm(query);
   const inLv=t=>q?true:t.level===level;
@@ -3576,7 +3587,7 @@ function renderList(){
     if(q&&t.level!==last){ last=t.level; const n=list.filter(x=>x.level===last).length; html+=`<div class="gr-level lv-${last}">${last} · ${n}</div>`; }
     const sub = q ? (snippet(t,query)||t.group) : t.group;
     const isP=t.level==='助詞';
-    html+=`<button class="gr-item" onclick="grOpen('${t.id}')">${isP?`<div class="gr-pch">${t.ch}</div>`:''}<div class="gr-ibody"><div class="gr-ititle">${t.title}</div><div class="gr-isub">${q?t.level+' ・ '+(snippet(t,query)||t.sub||t.group):(isP?t.sub:t.group)}</div></div>${ICON_CHEV}</button>`;
+    html+=`<button class="gr-item" onclick="grOpen('${t.id}')">${isP?`<div class="gr-pch">${t.ch}</div>`:''}<div class="gr-ibody"><div class="gr-ititle">${t.title}</div><div class="gr-isub">${q?t.level+' ・ '+(snippet(t,query)||t.sub||t.group):(isP?t.sub:t.group)}</div></div>${stBadge(t.id)}${ICON_CHEV}</button>`;
   });
   $('grListBody').innerHTML=html;
 }
@@ -3615,6 +3626,7 @@ function renderDetail(t,keep){
   const idx=sib.indexOf(t);
   $('grPos').textContent=(idx+1)+' / '+sib.length;
   let h=`<div class="gr-dhead"><div class="gr-tags"><span class="gr-tag lv-${t.level}">${t.level}</span>${t.group!==t.level?`<span class="gr-tag g">${t.group}</span>`:''}</div><div class="gr-dtitle">${t.title}</div></div>`;
+  h+=`<div class="gr-stbar">${['u','l','k'].map(k=>`<button class="s-${k} ${stMap[t.id]===k?'on':''}" onclick="grSt('${k}')">${ST_L[k]}</button>`).join('')}</div>`;
   if(t.gist) h+=`<div class="gr-gist"><b>一句話</b>${t.gist}</div>`;
   const tabbed=(t.level==='助詞'||t.level==='動詞');
   let tabDone=false;
@@ -3633,6 +3645,7 @@ function renderDetail(t,keep){
   $('grDetailBody').scrollTop=0;
 }
 window.grOpen=function(id){ const t=byId[id]; if(!t) return; curId=id; renderDetail(t); $('grList').classList.remove('show'); $('grDetail').classList.add('show'); switchPage('grammar',true); };
+window.grSt=function(k){ if(!curTopic) return; const id=curTopic.id; if(stMap[id]===k) delete stMap[id]; else stMap[id]=k; try{localStorage.setItem('grStatus',JSON.stringify(stMap))}catch(e){} const sc=$('grDetailBody').scrollTop; renderDetail(curTopic,true); $('grDetailBody').scrollTop=sc; renderList(); };
 window.grCard=function(i){ tabIdx=i; const sc=$('grDetailBody').scrollTop; renderDetail(curTopic,true); $('grDetailBody').scrollTop=sc; };
 window.grPage=function(p){ if(byPage[p]) grOpen(byPage[p].id); };
 window.grPart=function(ch){ if(CH2ID[ch]) grOpen(CH2ID[ch]); };
@@ -3801,7 +3814,7 @@ function openVerb(i){
     const exc=!nop&&isExc(v,f);
     h+=`<div class="cj-vrow ${exc?'ex':''} ${f===form?'cur':''}"><div class="l">${l}</div>`+(nop?'<div class="t"><div class="k">—</div><div class="r">一般沒有可能形</div></div>':`<div class="t"><div class="k">${hl(v.k,c.k)}</div>${c.r!==c.k?`<div class="r">${hl(v.r,c.r)}</div>`:''}</div>`)+'</div>';
   });
-  h+='</div><div class="modal-btns"><button class="modal-cancel" onclick="cjClose()">關閉</button></div>';
+  h+='</div>';
   $('cjSheet').innerHTML=h;
   $('cjModal').classList.add('show');
 }
@@ -3850,7 +3863,7 @@ function openInfo(){
     const isKuru=v.k.endsWith('来る');
     body=`<div class="cj-iexp"><b>${v.k}</b> 是不規則動詞，不按行變化，要直接記詞幹。<br>${isKuru?'来る：く → き（ます・て・た）／こ（ない・意向・可能）':'する：し（ます・ない・て・た・意向）／さ（受身・使役）／でき（可能）'}<br>→ <span class="cj-ires">${form==='dict'?v.k:hl(v.k,conj(v,form).k)}</span></div>`;
   }
-  $('cjSheet').innerHTML=`<div class="modal-handle"></div><div class="cj-vt"><div class="cj-vk" style="font-size:26px">${v.k}</div><div class="cj-vr">${fname}${c}</div><div class="cj-ires" style="margin-top:6px">${form==='dict'?v.k:hl(v.k,conj(v,form).k)}</div></div>${body}<div class="modal-btns"><button class="modal-cancel" onclick="cjClose()">關閉</button></div>`;
+  $('cjSheet').innerHTML=`<div class="modal-handle"></div><div class="cj-vt"><div class="cj-vk" style="font-size:26px">${v.k}</div><div class="cj-vr">${fname}${c}</div><div class="cj-ires" style="margin-top:6px">${form==='dict'?v.k:hl(v.k,conj(v,form).k)}</div></div>${body}`;
   $('cjModal').classList.add('show');
 }
 
@@ -4006,7 +4019,7 @@ function openAdj(i){
     const exc=a.k==='いい'&&f.replace(/\d/,'')!=='pos';
     h+=`<div class="cj-vrow ${exc?'ex':''} ${f===adj?'cur':''}"><div class="l">${l}</div><div class="t"><div class="k">${hl(a.k,c.k)}</div>${c.r!==c.k?`<div class="r">${hl(a.r,c.r)}</div>`:''}</div></div>`;
   });
-  h+='</div><div class="modal-btns"><button class="modal-cancel" onclick="cjClose()">關閉</button></div>';
+  h+='</div>';
   $('cjSheet').innerHTML=h;$('cjModal').classList.add('show');
 }
 window.cjOpenA=openAdj;
@@ -4019,6 +4032,37 @@ window.cjTab=t=>{tab=t;$('cjTabV').classList.toggle('sel',t==='verb');$('cjTabI'
 renderVerbs();renderAdj();
 })();
 
+</script>
+<script>
+(function(){
+  // 右滑返回
+  let sx=0,sy=0,st=0,ok=false;
+  const hScroll=el=>{while(el&&el!==document.body){if(el.scrollWidth>el.clientWidth+2){const o=getComputedStyle(el).overflowX;if(o==='auto'||o==='scroll')return true;}el=el.parentElement;}return false;};
+  document.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();ok=e.touches.length===1&&!hScroll(e.target)&&!e.target.closest('#cjSheet');},{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(!ok) return; const t=e.changedTouches[0];const dx=t.clientX-sx,dy=t.clientY-sy;
+    if(dx<80||Math.abs(dy)>Math.abs(dx)*0.5||Date.now()-st>700) return;
+    goBack();
+  },{passive:true});
+  function goBack(){
+    const m=document.querySelector('.modal-backdrop.show');
+    if(m){m.click();return;}
+    const fc=document.getElementById('cjFc');
+    if(fc&&fc.classList.contains('show')){window.cjFcClose&&cjFcClose();return;}
+    const act=document.querySelector('.page.active');if(!act) return;
+    if(act.id==='page-grammar'&&document.getElementById('grDetail').classList.contains('show')){grBack();return;}
+    if(act.id==='page-fav'){favBack();return;}
+    if(act.id==='page-quiz'){confirmLeave();return;}
+  }
+  // 下滑關閉變化頁的視窗
+  const sheet=document.getElementById('cjSheet'),mod=document.getElementById('cjModal');
+  if(sheet){
+    let y0=0,dy=0,drag=false;
+    sheet.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;dy=0;drag=sheet.scrollTop<=0;sheet.style.transition='none';},{passive:true});
+    sheet.addEventListener('touchmove',e=>{if(!drag)return;dy=e.touches[0].clientY-y0;if(dy>0){sheet.style.transform='translateY('+dy+'px)';}else{dy=0;sheet.style.transform='';}},{passive:true});
+    sheet.addEventListener('touchend',()=>{sheet.style.transition='transform .2s';if(drag&&dy>90){window.cjClose();setTimeout(()=>{sheet.style.transform='';},220);}else{sheet.style.transform='';}drag=false;dy=0;},{passive:true});
+  }
+})();
 </script>
 </body>
 </html>
