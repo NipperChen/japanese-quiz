@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#111111">
 <title>日文練習</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;700&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;700&family=Barlow+Condensed:wght@700;800&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script>
 (function(){
   var c=document.createElement('canvas');
@@ -49,7 +49,8 @@
   --nav-h:70px;--safe-b:env(safe-area-inset-bottom)
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg);font-family:'DIN Condensed','DINCondensed-Bold','Barlow Condensed','Arial Narrow',-apple-system,'Helvetica Neue',Arial,sans-serif;color:var(--text)}
+html{background:var(--bg);font-family:'Roboto',-apple-system,'Helvetica Neue',Arial,sans-serif;color:var(--text)}
+.gr-dtitle,.fc-set h3,.fc-score{font-family:'DIN Condensed','DINCondensed-Bold','Barlow Condensed','Arial Narrow',-apple-system,sans-serif}
 body{height:100dvh;overflow:hidden;background:var(--bg)}
 
 .page{display:none;height:100dvh;overflow:hidden}
@@ -712,7 +713,7 @@ rt{font-size:.55em;color:var(--muted);letter-spacing:0}
     <div class="cj-sticky"><div class="cj-chips" id="cjForms"></div></div>
     <div id="cjHero"></div>
     <div class="cj-rule" id="cjRule"></div>
-    <button class="cj-fcbtn" onclick="cjFc()">閃卡練習・考考自己</button>
+    <button class="cj-fcbtn" onclick="cjFc()">動詞練習</button>
     <div class="cj-lab">動詞種類</div><div class="cj-chips" id="cjGroups"></div>
     <div id="cjVerbBody"></div>
   </div>
