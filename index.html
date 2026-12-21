@@ -204,7 +204,7 @@ rt{font-size:.55em;color:var(--muted);letter-spacing:0}
 .fav-header{padding:52px 20px 16px;background:var(--bg);border-bottom:none;position:sticky;top:0;z-index:100;display:flex;justify-content:space-between;align-items:flex-end}
 .fav-title{font-size:22px;font-weight:700}
 .fav-subtitle{font-size:13px;color:var(--muted);margin-top:2px}
-.fav-body{padding:16px}
+.fav-body{padding:16px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 28px)}
 .fav-empty{text-align:center;padding:60px 20px;color:var(--muted)}
 .fav-empty-icon{font-size:48px;margin-bottom:10px}
 .fav-empty-text{font-size:14px}
@@ -542,6 +542,12 @@ rt{font-size:.55em;color:var(--muted);letter-spacing:0}
 .gr-stbar button.on.s-l{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
 .gr-stbar button.on.s-u{background:var(--red-bg);border-color:var(--red);color:var(--red)}
 #cjSheet{transition:transform .2s}
+.gr-stlab{font-size:12px;font-weight:700;color:var(--muted);padding:6px 24px 8px}
+.gr-stbar{padding-top:0}
+.gr-scroll,.fav-body,.cj-panel{overflow-x:hidden;overscroll-behavior-x:none}
+.gr-scroll,.fav-body,.page{touch-action:pan-y}
+.gr-chips,.cj-chips{touch-action:pan-x pan-y}
+#grDetailBody>*{max-width:100%}
 </style>
 </head>
 <body>
@@ -3626,7 +3632,6 @@ function renderDetail(t,keep){
   const idx=sib.indexOf(t);
   $('grPos').textContent=(idx+1)+' / '+sib.length;
   let h=`<div class="gr-dhead"><div class="gr-tags"><span class="gr-tag lv-${t.level}">${t.level}</span>${t.group!==t.level?`<span class="gr-tag g">${t.group}</span>`:''}</div><div class="gr-dtitle">${t.title}</div></div>`;
-  h+=`<div class="gr-stbar">${['u','l','k'].map(k=>`<button class="s-${k} ${stMap[t.id]===k?'on':''}" onclick="grSt('${k}')">${ST_L[k]}</button>`).join('')}</div>`;
   if(t.gist) h+=`<div class="gr-gist"><b>一句話</b>${t.gist}</div>`;
   const tabbed=(t.level==='助詞'||t.level==='動詞');
   let tabDone=false;
@@ -3639,6 +3644,7 @@ function renderDetail(t,keep){
       return;
     }
     const f=R[b.t]; if(f){ const x=f(b); if(x) h+=`<div class="gr-block">${x}</div>`; } });
+  h+=`<div class="gr-stlab">看完了嗎？標記你的熟悉程度</div>`+`<div class="gr-stbar">${['u','l','k'].map(k=>`<button class="s-${k} ${stMap[t.id]===k?'on':''}" onclick="grSt('${k}')">${ST_L[k]}</button>`).join('')}</div>`;
   const p=sib[idx-1], n=sib[idx+1];
   h+=`<div class="gr-nav2"><button ${p?`onclick="grOpen('${p.id}')"`:'disabled'}><small>← 上一個</small><span>${p?p.title:''}</span></button><button ${n?`onclick="grOpen('${n.id}')"`:'disabled'}><small>下一個 →</small><span>${n?n.title:''}</span></button></div>`;
   $('grDetailBody').innerHTML=h;
