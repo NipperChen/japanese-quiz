@@ -19,9 +19,14 @@
     var ctx=c.getContext('2d');if(!ctx)return;
     ctx.fillStyle=t==='light'?'#F2F2F6':'#111111';ctx.fillRect(0,0,512,512);
     ctx.fillStyle=t==='light'?'#111111':'#FFFFFF';
-    ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.font='bold 148px "DIN Condensed","DINCondensed-Bold","Barlow Condensed","Arial Narrow",Arial,sans-serif';
-    ctx.fillText('JAPAN',256,262);
+    var fam='"DIN Condensed","DINCondensed-Bold","Barlow Condensed","Arial Narrow",Arial,sans-serif';
+    ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    ctx.font='bold 100px '+fam;
+    var m=ctx.measureText('JAPAN'),w=m.width||1;
+    var fs=Math.min(100*400/w,300);
+    ctx.font='bold '+fs+'px '+fam;m=ctx.measureText('JAPAN');
+    var l=m.actualBoundingBoxLeft||0,r=m.actualBoundingBoxRight||m.width,a=m.actualBoundingBoxAscent||fs*.7,d=m.actualBoundingBoxDescent||0;
+    ctx.fillText('JAPAN',256-(r-l)/2+l,256+(a-d)/2);
     var url=c.toDataURL('image/png');
     ['apple-touch-icon','icon'].forEach(function(rel){
       var el=document.querySelector("link[rel='"+rel+"']");
@@ -599,6 +604,8 @@ rt{font-size:.55em;color:var(--muted);letter-spacing:0}
 .mn-rv{font-size:12px;font-weight:700;color:var(--text2)}
 .mn-play{border:none;background:var(--gray);color:var(--text);width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin:-8px 0}
 .mn-range{width:100%;margin:6px 0 12px;accent-color:var(--orange)}
+.mn-danger{display:block;width:100%;margin-top:10px;padding:13px;border-radius:14px;border:0;background:var(--bg);color:#FF5A52;font:inherit;font-size:15px;font-weight:500}
+.mn-act{margin-top:0}
 .mn-hint{font-size:12px;line-height:1.7;color:var(--muted);margin:12px 4px 0}
 </style>
 </head>
@@ -815,9 +822,11 @@ rt{font-size:.55em;color:var(--muted);letter-spacing:0}
     <div class="mn-lab mn-labrow"><span>語音速度</span><span class="mn-rv" id="rateVal">1.0×</span><button class="mn-play" onclick="speak('いらっしゃいませ。ご予約はされていますか？')" aria-label="試聽"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg></button></div>
     <input class="mn-range" id="rateRange" type="range" min="0.5" max="2" step="0.05" value="1" oninput="setRate(this.value)">
     <div class="mn-seg" id="segRate"><button data-v="0.7" onclick="setRate(0.7)">慢速</button><button data-v="1" onclick="setRate(1)">一般</button><button data-v="1.3" onclick="setRate(1.3)">快速</button></div>
-    <div class="mn-lab">日語聲音</div>
-    <select class="mn-sel" id="selVoice" onchange="setOpt('voice',this.value)"></select>
-    <div class="mn-hint" id="voiceHint"></div>
+    <div class="mn-lab">學習紀錄</div>
+    <div class="mn-seg mn-act"><button onclick="dataExport()">匯出</button><button onclick="document.getElementById('dataFile').click()">匯入</button></div>
+    <button class="mn-danger" onclick="dataReset()">重置學習紀錄</button>
+    <input type="file" id="dataFile" accept="application/json,.json" style="display:none" onchange="dataImport(this)">
+    <div class="mn-hint">包含答題統計、收藏題目、文法學習狀態、動詞練習錯題。不含外觀與語音設定。</div>
   </div>
 </aside>
 
@@ -4213,6 +4222,31 @@ renderVerbs();renderAdj();
   if(mq&&mq.addEventListener)mq.addEventListener('change',()=>{if(SET.theme==='system')apply();});
   window.setOpt=(k,v)=>{SET[k]=v;save();apply();if(k==='terms'){window._terms=v;if(window.cjRefresh)cjRefresh();if(window.grRefresh)grRefresh();}};
   window.setRate=v=>{SET.rate=String(Math.min(2,Math.max(0.5,parseFloat(v)||1)));save();syncRate();};
+  // ---- 學習紀錄 ----
+  const DKEYS=['jq_starred','jq_today','jq_streak','jq_lastDay','jq_suggests','grStatus','grRecent','cjWrong'];
+  window.dataExport=async()=>{
+    const o={app:'japanese-quiz',v:1,t:new Date().toISOString(),d:{}};
+    DKEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)o.d[k]=v;});
+    const txt=JSON.stringify(o,null,1),name='japan-record-'+new Date().toISOString().slice(0,10)+'.json';
+    try{const f=new File([txt],name,{type:'application/json'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+  };
+  window.dataImport=inp=>{
+    const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+    const r=new FileReader();r.onload=()=>{
+      try{const o=JSON.parse(r.result);if(!o||o.app!=='japanese-quiz'||!o.d)throw 0;
+        if(!confirm('匯入會覆蓋目前的學習紀錄，確定嗎？'))return;
+        DKEYS.forEach(k=>localStorage.removeItem(k));
+        Object.keys(o.d).forEach(k=>{if(DKEYS.includes(k))localStorage.setItem(k,String(o.d[k]));});
+        location.reload();
+      }catch(e){alert('檔案格式不正確');}
+    };r.readAsText(f);
+  };
+  window.dataReset=()=>{
+    if(!confirm('確定要重置所有學習紀錄？此動作無法復原，建議先匯出備份。'))return;
+    DKEYS.forEach(k=>localStorage.removeItem(k));location.reload();
+  };
   // ---- drawer ----
   window.mnOpen=()=>{mnSet(false);$('mn').classList.add('show');$('mnBack').classList.add('show');};
   window.mnClose=()=>{$('mn').classList.remove('show');$('mnBack').classList.remove('show');};
@@ -4252,7 +4286,6 @@ renderVerbs();renderAdj();
     if(window.speechSynthesis)speechSynthesis.cancel();
     if(AUD&&AUD.has(h53(t))){playFile(h53(t));return;}
     if(!window.speechSynthesis){return;}
-    try{if(!localStorage.getItem('jqVoiceHint')&&!hasSiri()&&window.showToast){localStorage.setItem('jqVoiceHint','1');showToast('想要更自然的發音：到 設定 查看如何下載高品質日語聲音');}}catch(e){}
     const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';const v=best();if(v)u.voice=v;u.rate=parseFloat(SET.rate)||1;
     speechSynthesis.speak(u);
   };
