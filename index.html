@@ -4234,22 +4234,38 @@ renderVerbs();renderAdj();
   }
   if(window.speechSynthesis){speechSynthesis.onvoiceschanged=()=>{loadVoices();voiceHint();};loadVoices();}
   const toKana=h=>String(h).replace(/<ruby>[\s\S]*?<\/ruby>/g,m=>{const r=m.match(/<rt>([\s\S]*?)<\/rt>/);return r?r[1]:'';}).replace(/<br\s*\/?>/g,'。').replace(/<[^>]+>/g,'').replace(/[→｜]/g,'、').replace(/[「」『』（）()]/g,'').replace(/\s+/g,' ').trim();
+  const h53=(str,seed)=>{seed=seed||0;let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677);}h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36);};
+  window._h53=h53;window._toKana=toKana;
+  // 預錄音檔清單（audio/index.json 由 gen_audio.py 產生；沒有就退回手機語音）
+  let AUD=null;
+  try{fetch('audio/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.length)AUD=new Set(j);}).catch(()=>{});}catch(e){}
+  let curAudio=null;
+  function playFile(h){
+    try{if(curAudio){curAudio.pause();}}catch(e){}
+    const a=new Audio('audio/'+h+'.mp3');curAudio=a;
+    a.preservesPitch=true;a.playbackRate=parseFloat(SET.rate)||1;
+    const p=a.play();if(p&&p.catch)p.catch(()=>{});
+    return true;
+  }
   window.speak=text=>{
-    if(!window.speechSynthesis){return;}
     const t=toKana(text);if(!t)return;
+    if(window.speechSynthesis)speechSynthesis.cancel();
+    if(AUD&&AUD.has(h53(t))){playFile(h53(t));return;}
+    if(!window.speechSynthesis){return;}
     try{if(!localStorage.getItem('jqVoiceHint')&&!hasSiri()&&window.showToast){localStorage.setItem('jqVoiceHint','1');showToast('想要更自然的發音：到 設定 查看如何下載高品質日語聲音');}}catch(e){}
-    speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';const v=best();if(v)u.voice=v;u.rate=parseFloat(SET.rate)||1;
     speechSynthesis.speak(u);
   };
+  function rawSpeech(el){
+    if(el.classList.contains('cj-hbox')){const r=el.querySelector('.cj-hr');return r&&r.textContent?r.textContent:el.querySelector('.cj-hk').textContent;}
+    if(el.classList.contains('fc-ans')){const r=el.querySelector('.fc-r');return r?r.textContent:el.querySelector('.fc-k').textContent;}
+    if(el.classList.contains('gr-djp')){const k=el.parentElement.querySelector('.gr-dka');return k?k.textContent:el.innerHTML;}
+    const c=el.cloneNode(true);c.querySelectorAll('.gr-ka').forEach(x=>{x.remove();});return c.innerHTML;
+  }
+  window.speechText=el=>toKana(rawSpeech(el));
   document.addEventListener('click',e=>{
     const el=e.target.closest('.gr-jp,.gr-djp,.cj-hbox,.fc-ans');if(!el)return;
-    let t;
-    if(el.classList.contains('cj-hbox')){const r=el.querySelector('.cj-hr');t=r&&r.textContent?r.textContent:el.querySelector('.cj-hk').textContent;}
-    else if(el.classList.contains('fc-ans')){const r=el.querySelector('.fc-r');t=r?r.textContent:el.querySelector('.fc-k').textContent;}
-    else if(el.classList.contains('gr-djp')){const k=el.parentElement.querySelector('.gr-dka');t=k?k.textContent:el.innerHTML;}
-    else{const c=el.cloneNode(true);c.querySelectorAll('.gr-ka').forEach(x=>{x.remove();});t=c.innerHTML;}
-    speak(t);
+    speak(rawSpeech(el));
   });
   // ---- 手勢 ----
   document.addEventListener('gesturestart',e=>e.preventDefault());
