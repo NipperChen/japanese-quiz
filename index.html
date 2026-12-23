@@ -73,6 +73,7 @@ body{height:100dvh;overflow:hidden;background:var(--bg)}
 .nav-btn.active{background:var(--gray);color:var(--text);font-weight:700;box-shadow:0 1px 6px rgba(0,0,0,.4)}
 .nav-icon{width:24px;height:24px;display:block}
 
+.cj-l,.cj-r{display:contents}
 /* ===== DESKTOP (>=1024px)：手機版不受影響 ===== */
 @media (min-width:1024px) and (hover:hover){
   body{padding-left:208px}
@@ -93,7 +94,26 @@ body{height:100dvh;overflow:hidden;background:var(--bg)}
   ::-webkit-scrollbar{width:8px;height:8px}
   ::-webkit-scrollbar-thumb{background:var(--gray2);border-radius:99px}
   ::-webkit-scrollbar-track{background:transparent}
+  #page-grammar,#page-conj{max-width:1180px}
+  body .type-breakdown{flex:none;grid-template-rows:none;grid-auto-rows:84px}
+  body .meta-row{margin-top:0;padding-top:14px}
+  #grDetail{max-width:840px;width:100%;margin:0 auto}
+  #grListBody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 16px calc(28px);align-content:start}
+  #grListBody .gr-item{margin:0;width:100%}
+  #grListBody .gr-level,#grListBody .gr-empty{grid-column:1/-1}
+  .gr-item:hover{background:var(--gray)}
 }
+@media (min-width:1280px) and (hover:hover){
+  #grListBody{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:1200px) and (hover:hover){
+  #cjPV.show{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:28px;align-items:start}
+  #cjPV .cj-l{display:block;position:sticky;top:0}
+  #cjPV .cj-r{display:block}
+  #cjPV .cj-sticky{position:static}
+  #cjPV .cj-l .cj-chips{flex-wrap:wrap;overflow:visible}
+}
+
 
 /* HOME */
 .home-header{background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 20px) 20px 16px;flex-shrink:0}
@@ -805,12 +825,16 @@ rt{font-size:.55em;color:var(--muted);letter-spacing:0}
   </div>
   <div class="cj-seg"><button id="cjTabV" class="sel" onclick="cjTab('verb')">動詞</button><button id="cjTabI" onclick="cjTab('i')">い形容詞</button><button id="cjTabN" onclick="cjTab('na')">な形容詞・名詞</button></div>
   <div class="cj-panel show" id="cjPV">
+    <div class="cj-l">
     <div class="cj-sticky"><div class="cj-chips" id="cjForms"></div></div>
     <div id="cjHero"></div>
     <div class="cj-rule" id="cjRule"></div>
     <button class="cj-fcbtn" onclick="cjFc()">動詞練習</button>
+    </div>
+    <div class="cj-r">
     <div class="cj-lab">動詞種類</div><div class="cj-chips" id="cjGroups"></div>
     <div id="cjVerbBody"></div>
+    </div>
   </div>
   <div class="cj-panel" id="cjPA">
     <div class="cj-sticky"><div class="cj-chips" id="cjAForms"></div></div>
